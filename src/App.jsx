@@ -1284,19 +1284,12 @@ function GroupApp({ user, groupId, theme, setTheme, onSwitchGroup }) {
         nameToUid[m.name] = uid;
       });
       const uids = names.map((n) => nameToUid[n]).filter(Boolean);
-      const tokenLists = await Promise.all(
-        uids.map(async (uid) => {
-          const snap = await get(ref(db, `users/${uid}/fcmTokens`));
-          const val = snap.val() || {};
-          return Object.keys(val); // token-urile sunt cheile, nu valorile
-        })
-      );
-      const tokens = tokenLists.flat();
-      if (tokens.length === 0) return;
+      if (uids.length === 0) return;
+      const idToken = await auth.currentUser.getIdToken();
       const res = await fetch("/api/notify", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tokens, title, body }),
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+        body: JSON.stringify({ groupId, recipients: uids, title, body }),
       });
       if (!res.ok) {
         const errBody = await res.text();
